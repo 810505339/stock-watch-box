@@ -1,0 +1,65 @@
+.nt-tabs, .nt-tools, .nt-switch, .nt-flags { display: flex; align-items: center; gap: 3px; }
+.nt-tabs { flex-shrink: 0; }
+.nt-tabs button, .nt button {
+  padding: 2px 5px; background: transparent; border: 0; border-radius: 2px;
+  color: var(--muted); line-height: 1.5; white-space: nowrap;
+}
+.nt-tabs button { padding: 0 4px; font-size: 10px; line-height: 19px; border-radius: 0; }
+.nt-tabs button[aria-pressed=true] { color: var(--foreground); box-shadow: inset 0 -1px var(--foreground); }
+.nt-tabs button:hover, .nt button:hover, .nt summary:hover { color: var(--foreground); background: var(--hover); }
+#header .custom-identity { margin-right: auto; }
+#app.nt-active > :is(#groups,#footer,#summary) { display: none; }
+.nt {
+  flex: 1; min-height: 0; padding: 3px 7px 10px; overflow-y: auto; overflow-x: hidden;
+  font-size: clamp(10px, var(--stock-font, 10px), 20px); line-height: 1.6;
+  --nt-tint: color-mix(in srgb,var(--foreground) 9%,transparent);
+  --nt-sub: color-mix(in srgb,var(--foreground) 60%,var(--muted));
+  color: var(--foreground); overflow-wrap: anywhere;
+}
+.nt .nt-up { color: var(--up); }
+.nt .nt-down { color: var(--down); }
+.nt a { color: var(--nt-sub); text-decoration: none; font-size: .94em; }
+.nt a:hover, .nt a:focus { text-decoration: underline; color: var(--foreground); }
+.nt-picker {
+  min-width: 0; width: 100%; flex: 1; border: 0; padding: 2px 0; color: var(--foreground);
+  background-color: var(--surface); font: inherit; cursor: pointer; text-overflow: ellipsis;
+}
+.nt-row { display: flex; align-items: baseline; gap: 5px; justify-content: space-between; line-height: 1.5; }
+.nt-row > :not(:first-child) { white-space: nowrap; }
+.nt-quote { align-items: center; gap: 9px; min-height: 23px; font-size: 1.05em; }
+.nt-status, .nt-legend, .nt-note, .nt-message { font-size: max(9px, .94em); color: var(--muted); }
+.nt-note { padding: 4px 0; }
+.nt-message:not(:empty) { padding: 8px 0; text-align: center; }
+.nt-status { margin-bottom: 5px; }
+.nt-tools, .nt-flags, .nt-switch { flex-wrap: wrap; }
+.nt button[aria-pressed=true] { background: var(--nt-tint); color: var(--foreground); }
+.nt-tools, .nt-switch { border-top: 1px solid var(--line); padding-top: 5px; }
+.nt-tools button:last-child, .nt-flags button:last-child { margin-left: auto; }
+.nt-legend { margin-top: 4px; white-space: pre-line; color: var(--nt-sub); }
+.nt-plot { position: relative; min-width: 0; height: clamp(185px, 34vh, 350px); }
+.nt-large .nt-plot { height: max(300px, calc(100vh - 195px)); }
+.nt-plot:focus-visible, .nt-picker:focus-visible, .nt summary:focus-visible { outline: 1px solid var(--vscode-focusBorder,var(--muted)); outline-offset: -1px; }
+.nt-lane { position: relative; height: 16px; }
+.nt .nt-mark { position: absolute; transform: translateX(-50%); line-height: 14px; top: 1px; font-size: 12px; padding: 0; min-width: 12px; }
+.nt .nt-mark:hover { background: var(--nt-tint); z-index: 2; }
+.nt-flags { font-size: .95em; padding: 4px 0 6px; }
+.nt-info { padding: 2px 5px; margin-bottom: 4px; border-left: 2px solid var(--muted); background: var(--hover); }
+.nt-info button { float:right; }
+.nt-switch { gap: 2px; margin: 2px 0; }
+.nt-switch button { flex: 1 1 auto; padding: 3px 2px; }
+.nt-block { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.nt-block summary { display: flex; align-items: baseline; gap: 3px; cursor: pointer; padding: 2px 0; }
+.nt-block summary::before { content: '›'; font-size: 1.1em; color: var(--muted); width: 9px; text-align: center; }
+.nt-block[open] summary::before { transform: rotate(90deg); }
+.nt-block summary .nt-row { width: 100%; }
+.nt-block > :not(summary) { padding: 2px 3px 2px 9px; }
+.nt-block[open] { background: var(--hover); }
+.nt-block button { padding: 1px 0; color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; }
+.nt .nt-credit { display: block; margin-top: 8px; color: var(--muted); font-size: 9px; }
+@media (max-width: 290px) {
+  .nt { padding-inline: 4px; }
+  .nt-row { gap: 3px; }
+  .nt-block .nt-row { flex-wrap: wrap; }
+  .nt-tools, .nt-flags, .nt-switch { gap: 1px; }
+  .nt .nt-tools button { padding-inline: 4px; }
+}

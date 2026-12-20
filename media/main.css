@@ -1,3 +1,4 @@
+@import url('./national.css');
 :root {
   color-scheme: light dark;
   --surface: var(--vscode-sideBar-background, #181818);

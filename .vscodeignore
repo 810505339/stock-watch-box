@@ -12,5 +12,7 @@ package-lock.json
 dist/*.map
 media/detail.js
 media/intraday.js
+media/national.js
+media/national-chart.js
 .gitignore
 *.png

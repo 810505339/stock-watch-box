@@ -6,6 +6,7 @@ import { fetchMarketMetals, fetchQuotes, MARKET_INSTRUMENTS, searchSecurities } 
 import { parsePositionInput } from './position-input';
 import { isPng, MAX_ICON_BYTES, preferences, type Preferences, type SortOrder } from './preferences';
 import { DetailViews } from './detail-view';
+import { NationalBoard } from './nationalBoard';
 import { IntradayFeed } from './history';
 import { lastStockClose, MARKETS, marketIsOpen } from './market-hours';
 
@@ -27,6 +28,8 @@ class Board implements vscode.WebviewViewProvider, vscode.Disposable {
   private settings: Preferences;
   private sorts: Record<string, SortOrder>;
   private readonly details: DetailViews;
+  private readonly national: NationalBoard;
+  private nationalActive = false;
   private error = '';
   private updatedAt: number | null = null;
   private cacheSavedAt = 0;
@@ -42,6 +45,9 @@ class Board implements vscode.WebviewViewProvider, vscode.Disposable {
   private refreshAgain = false;
   private readonly subscriptions: vscode.Disposable[] = [];
   constructor(private readonly context: vscode.ExtensionContext, private readonly log: vscode.OutputChannel) {
+    this.national = new NationalBoard(context.globalState, message => {
+      if (this.nationalActive && this.view?.visible) void this.view.webview.postMessage(message);
+    });
     this.settings = preferences(context.globalState.get(PREFERENCES_KEY));
     this.sorts = context.globalState.get<Record<string, SortOrder>>(SORTS_KEY) ?? {};
     this.details = new DetailViews(context, id => {
@@ -133,6 +139,8 @@ class Board implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   resolveWebviewView(view: vscode.WebviewView): void {
+    this.nationalActive = false;
+    this.national.pause();
     this.view = view;
     const dist = vscode.Uri.joinPath(this.context.extensionUri, 'dist');
     view.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'media'), dist] };
@@ -141,10 +149,21 @@ class Board implements vscode.WebviewViewProvider, vscode.Disposable {
     const intradayScript = view.webview.asWebviewUri(vscode.Uri.joinPath(dist, 'intraday.js'));
     view.webview.html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${view.webview.cspSource}; script-src 'nonce-${nonce}'; img-src ${view.webview.cspSource} data:;"><link rel="stylesheet" href="${resource('main.css')}"><title>盯盘盒子</title></head><body><main id="app"><header id="header"></header><section id="summary" aria-label="持仓总览"></section><section id="groups" aria-label="自选分类"></section><footer id="footer"></footer></main><script nonce="${nonce}" src="${resource('appearance.js')}"></script><script nonce="${nonce}" src="${intradayScript}"></script><script nonce="${nonce}" src="${resource('main.js')}"></script></body></html>`;
     const listener = view.webview.onDidReceiveMessage((message: unknown) => {
-      if (!message || typeof message !== 'object') return;
+      if (this.view !== view || !message || typeof message !== 'object') return;
       const m = message as Record<string, unknown>;
       switch (m.type) {
-        case 'ready': this.publish(); void this.refresh(); break;
+        case 'ready':
+          this.nationalActive = m.national === true;
+          this.publish();
+          if (this.nationalActive) this.updateRefreshVisibility();
+          else { this.national.pause(); void this.refresh(); }
+          break;
+        case 'national': {
+          this.nationalActive = m.active === true;
+          this.national.select(m, this.state.securities, this.nationalActive && view.visible);
+          this.updateRefreshVisibility();
+          break;
+        }
         case 'refresh': void this.refresh(true); break;
         case 'addGroup': void this.edit(() => this.addGroup()); break;
         case 'addStock': void this.edit(() => this.addStock(m)); break;
@@ -164,7 +183,7 @@ class Board implements vscode.WebviewViewProvider, vscode.Disposable {
           const symbol = instrument ? instrument.id : undefined;
           if (symbol && typeof m.groupId === 'string' && Number.isSafeInteger(m.requestId)) {
             const response = { type: 'intraday', groupId: m.groupId, symbol, requestId: m.requestId };
-            if (this.view !== view || !view.visible) {
+            if (this.view !== view || !view.visible || this.nationalActive) {
               void view.webview.postMessage({ ...response, skipped: true });
               break;
             }
@@ -198,12 +217,14 @@ class Board implements vscode.WebviewViewProvider, vscode.Disposable {
       }
     });
     const visibility = view.onDidChangeVisibility(() => {
+      if (this.view !== view) return;
+      this.national.visible(this.nationalActive && view.visible);
       if (view.visible) this.publish();
       this.updateRefreshVisibility();
     });
     view.onDidDispose(() => {
       listener.dispose(); visibility.dispose();
-      if (this.view === view) { this.view = undefined; this.updateRefreshVisibility(); }
+      if (this.view === view) { this.national.pause(); this.view = undefined; this.updateRefreshVisibility(); }
     });
   }
 
@@ -241,7 +262,7 @@ class Board implements vscode.WebviewViewProvider, vscode.Disposable {
       quotes: this.quotes, metals: this.metals, updatedAt: this.updatedAt,
     } satisfies QuoteCache)).catch(() => { this.cacheDirty = true; });
   }
-  private get marketVisible(): boolean { return Boolean(this.view?.visible || this.details.visible); }
+  private get marketVisible(): boolean { return Boolean((this.view?.visible && !this.nationalActive) || this.details.visible); }
   private updateRefreshVisibility(): void {
     if (this.disposed) return;
     if (this.marketVisible) {
@@ -268,6 +289,7 @@ class Board implements vscode.WebviewViewProvider, vscode.Disposable {
   }
   private refreshStartedAt?: number;
   async refresh(manual = false): Promise<void> {
+    if (manual && this.nationalActive && this.view?.visible) this.national.refresh();
     if (this.refreshing || this.disposed || !this.marketVisible) return;
     this.refreshAgain = false;
     this.refreshStartedAt = Date.now();
@@ -516,6 +538,7 @@ class Board implements vscode.WebviewViewProvider, vscode.Disposable {
   }
   dispose(): void {
     this.disposed = true; this.stopTimer(); this.request?.abort();
+    this.national.pause();
     this.saveQuoteCache(true);
     this.details.dispose();
     this.subscriptions.forEach(item => item.dispose());

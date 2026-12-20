@@ -141,7 +141,7 @@
   }
 
   function persist() {
-    vscode.setState({ collapsed: [...collapsed], expanded: [...expanded], scrollTop: groups.scrollTop });
+    vscode.setState({ collapsed: [...collapsed], expanded: [...expanded], scrollTop: groups.scrollTop, national: national?.state() });
   }
 
   function button(label, iconName, onClick, className = 'icon-button') {
@@ -260,6 +260,8 @@
   actions.append(refreshButton, createGroupButton, settingsButton);
   heading.append(identity, actions);
   header.append(heading);
+  const national = window.StockWatchIntraday?.mountNational?.({ heading, identity, createGroupButton,
+    saved: saved.national, post, persist, onReturn: () => { if (snapshot) render(snapshot); scheduleVisibleTrends(); } });
 
   const settingsDialog = node('dialog', 'position-dialog settings-dialog');
   const settingsForm = node('form', 'position-form');
@@ -874,7 +876,7 @@
   }
 
   function refreshVisibleTrends() {
-    if (document.hidden) return;
+    if (document.hidden || national?.active()) return;
     for (const group of groupViews.values()) {
       if (collapsed.has(group.id)) continue;
       for (const row of group.rows.values()) {
@@ -1086,6 +1088,8 @@
     snapshot = data;
     setText(emptyDescription, `先创建一个分类，再添加股票。每个分类最多 ${data.groupLimit} 只。`);
     if (!settingsDialog.open) applySettings(data.preferences);
+    national?.sync(data);
+    if (national?.active()) { refreshButton.disabled = false; refreshButton.classList.remove('refreshing'); return; }
     updateSummary(data);
     reconcileGroups(data);
     refreshButton.disabled = data.refreshing;
@@ -1156,5 +1160,5 @@
       else setText(settingsError, message.error);
     }
   });
-  post('ready');
+  post('ready', { national: Boolean(national?.active()) });
 })();

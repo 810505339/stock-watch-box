@@ -1,8 +1,8 @@
 {
   "name": "stock-watch-box",
   "displayName": "盯盘盒子",
-  "description": "简洁的股票与场内基金盯盘侧栏 · 腾讯行情 · 分类自选 · 持仓盈亏",
-  "version": "0.2.7",
+  "description": "紧凑的股票与 ETF 盯盘侧栏 · 腾讯行情 · 持仓盈亏 · 国家队关联 ETF 异动与公开持仓",
+  "version": "0.3.0",
   "publisher": "local-stock-watch",
   "repository": { "type": "git", "url": "https://github.com/810505339/stock-watch-box.git" },
   "license": "MIT",
